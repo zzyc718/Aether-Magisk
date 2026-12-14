@@ -1,0 +1,212 @@
+# Building and Development
+
+Development uses `next-system`, based on official **v31.0 prerelease** with maintained Kitsune
+Hide/SuList, module APIs and experimental System Mode. See the
+[current source contract](next-system-pr16.json), [build identity](build-info.md) and
+[release qualification](release.md). Physical-device support requires matching runtime and recovery evidence.
+
+For pull request requirements and bug reports, see [Contributing to KitsuneMagisk](../CONTRIBUTING.md).
+
+System Mode supports clean installs and current-format upgrades. Remove older installations with
+their original manager before installing; modules and user settings left by a successful uninstall
+can be retained. Unsupported newer databases are preserved and refused, never reset automatically.
+
+For MuMu System Mode testing, verify the intended instance and its ADB port, then use MuMu’s
+CLI to fully close and reopen that instance for cold boots. Retain the original instance and
+verify its restoration after testing. [System Mode installation](system-mode/pr7-machine-qualification.md) ·
+[Lab procedure](device-qualification.md#mumu)
+
+## Setup Environment
+
+- Supported platforms:
+  - Linux x64
+  - macOS x64 (Intel)
+  - macOS arm64 (Apple Silicon)
+  - Windows x64
+- Windows only: Enable [developer mode](https://learn.microsoft.com/en-us/windows/apps/get-started/enable-your-device-for-development). This is required because we need symbolic link support.
+- Install Python 3.9+:
+  - On Unix, install python3 using your favorite package manager
+  - On Windows, download and install the latest Python version on the [official website](https://www.python.org/downloads/windows/).<br>
+    Make sure to select **"Add Python to PATH"** during installation.
+  - (Optional on Windows): Run `pip install colorama` to install the `colorama` python package
+- Install Git:
+  - On Unix, install git with your favorite package manager
+  - On Windows, download the install the latest Git version on the [official website](https://git-scm.com/download/win).<br>
+    Make sure to **"Enable symbolic links"** during installation.
+- Install Android Studio and follow the instructions and go through the initial setup.
+- Set environment variable `ANDROID_HOME` to the Android SDK folder. This path can be found in Android Studio settings.
+- Setup JDK:
+  - The recommended option is to set environment variable `ANDROID_STUDIO` to the path where your Android Studio is installed. The build script will automatically find and use the bundled JDK.
+  - CI runs on JDK 25. Local builds also support JDK 21. The Android source and bytecode targets remain at Java 21.
+- Clone sources: `git clone --recurse-submodules --branch next-system https://github.com/Jordan231111/KitsuneMagisk.git`
+- Run `./build.py ndk` to let the script download and install NDK for you
+
+## Building
+
+- To build everything and create the final Magisk APK, run `./build.py all`.
+- You can also build specific sub-components; call `build.py` to see your options. \
+  For each action, use `-h` to access help (e.g. `./build.py native -h`)
+- Configure the build by using `config.prop`. A sample `config.prop.sample` is provided.
+
+Standalone Gradle, Cargo and toolchain commands must use `scripts/env.py` (for example,
+`../scripts/env.py ./gradlew :apk:lintDebug` from `app/`). `build.py` configures that environment
+itself. Keep `:apk-legacy` buildable when changing shared/core code; active UI work belongs in the
+Compose `:apk` module.
+
+## Reviewing translations
+
+Run `python3 tools/check_translations.py --base HEAD` to review working-tree changes to
+the core and stub string catalogs. For committed changes, replace `HEAD` with the
+release tag or merge-base commit you want to compare. Use `--locale zh-rTW --all-missing`
+to list every missing key for one Android locale, including earlier gaps.
+
+A `review` line marks a translation whose wording stayed the same while the default
+changed. Check whether the existing translation still conveys the updated meaning.
+`obsolete` marks a translation without a translatable default. `missing` marks a new
+or changed default with no translation, or a translation removed since the base.
+The totals include all fallback entries. These findings are advisory and return
+success. An unreadable revision, invalid XML or duplicate string key returns an error.
+The manager contract test also checks key coverage and format arguments for the five
+maintained Kitsune translations. [Manager contract](manager-contract.md)
+
+## IDE Support
+
+- Kotlin, Java, C++, and C code in the project should be supported in Android Studio out of the box. This repository can be directly opened with Android Studio as a project.
+- For Rust development, see the next section.
+- Build and check the native Linux or macOS image tool from the repository root with
+  `./build.py host` or `./build.py -r host`. Both write `out/magiskboot`. The command uses
+  the ONDK Rust compiler for the local machine, the host C++23 compiler, and the pinned
+  LZ4 and CXX sources. Install the Xcode command line tools on macOS or a C++23 toolchain
+  on Linux. Run `scripts/env.py python3 tools/boot_qualification.py --host out/magiskboot --output out/host-boot.json`
+  with OpenSSL on PATH to check synthetic archives, signatures and recovery from malformed
+  inputs. Android packaging, the app’s patch workflow and actual device boots need their own checks.
+- Before editing native code, run `./build.py gen` to generate its bindings and flags. Use `./build.py native` to verify compilation.
+
+### Developing Rust
+
+First, install [rustup](https://www.rust-lang.org/tools/install), the official Rust toolchain manager. The Magisk NDK package [ONDK](https://github.com/topjohnwu/ondk) (the one installed with `./build.py ndk`) bundles a complete Rust toolchain, so _building_ the Magisk project itself does not require any further configuration.
+
+However, if you'd like to work on the Rust codebase, it'll be easier if you link ONDK's Rust toolchain in `rustup` and set it as default so several development tools and IDEs will work properly:
+
+```bash
+# Link the ONDK toolchain with the name "magisk"
+rustup toolchain link magisk "$ANDROID_HOME/ndk/magisk/toolchains/rust"
+# Set magisk as default
+rustup default magisk
+```
+
+If you plan to use VSCode, you can then install the [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) plugin and everything should be good to go. If you plan to use Jetbrain IDEs (e.g. [Rustrover](https://www.jetbrains.com/rust/), or its Rust Plugin), we need some additional setup:
+
+- Install the official nightly toolchain and add some components. We won't actually use the nightly toolchain for anything other than tricking the IDE to cooperate; the magic happens in the wrapper we setup in the next step.
+
+```bash
+rustup toolchain install nightly
+# Add some components that is also included in ONDK
+rustup +nightly component add rust-src clippy
+```
+
+- Create a wrapper cargo bin directory to workaround `rustup` limitations
+
+```bash
+# We choose ~/.cargo/wrapper here as an example (and a good recommendation)
+# Pick any path you like, you just need to use this path in the next step
+./build.py rustup ~/.cargo/wrapper
+```
+
+- In Settings > Rust > Toolchain location, set this to the path of the wrapper directory we just created.
+- The IDE should now be fully functional, and you are able to enable `rustfmt` and use `Clippy` as the external linter.
+
+## Signing and Distribution
+
+- In release builds, the certificate of the key signing the Magisk APK will be used by Magisk's root daemon as a reference to reject and forcefully uninstall any non-matching Magisk apps to protect users from malicious and unverified Magisk APKs.
+- To do any development on Magisk itself, install a **matching Kitsune debug manager and daemon** to turn off the signature check.
+- To distribute your own Magisk builds signed with your own keys, set your signing configs in `config.prop`.
+- Check [Google's Documentation](https://developer.android.com/studio/publish/app-signing.html#generate-key) for more details on generating your own key.
+
+## Independent release verification
+
+For archived release 31024, download `app-release.apk` and `stub-release.apk` from the tag
+in the [acceptance record](release-pr16.json). From a trusted checkout containing that record,
+run the following with `ANDROID_HOME` set and the Android SDK Build Tools installed. The
+record pins each file's SHA-256 and the certificate used for that specific release.
+
+```sh
+python3 - /path/to/downloads <<'PY'
+import json, sys
+from pathlib import Path
+from zipfile import ZipFile
+from tools import next_system_baseline as baseline
+
+directory = Path(sys.argv[1])
+record = json.loads(Path("docs/release-pr16.json").read_text())
+digests = {asset["name"]: asset["sha256"] for asset in record["release"]["assets"]}
+apksigner = baseline.find_build_tool("apksigner", None)
+for name in ("app-release.apk", "stub-release.apk"):
+    apk = directory / name
+    if baseline.sha256(apk) != digests[name]:
+        raise SystemExit(f"SHA-256 mismatch for {name}")
+    if baseline.signer_certificate(apksigner, apk) != record["production_certificate_sha256"]:
+        raise SystemExit(f"Signer mismatch for {name}")
+with ZipFile(directory / "app-release.apk") as manager:
+    if manager.read("assets/stub.apk") != (directory / "stub-release.apk").read_bytes():
+        raise SystemExit("Embedded stub differs from the standalone stub")
+print("Manager, stub and signing certificate verified")
+PY
+```
+
+For an active signed update feed, `tools/update_service.py verify-published` checks its
+signed metadata, expiry, release tag, downloads and embedded stub together.
+Use the trust record for that release's signer. [Feed verification command](update-service.md#publication-and-verification)
+
+### Comparing local rebuilds
+
+Use two clean checkouts at the same full commit with the pinned submodules initialized.
+Use the same SDK, ONDK and JDK in both. Set `TEST_CONFIG` to the absolute path of a
+private `.prop` file outside both checkouts. Set its four signing fields to one disposable
+RSA keystore. Omit `abiList` to build all four packaged ABIs. The manager and stub both
+embed the signer's certificate. [Signing properties](../config.prop.sample) · [CI key generation](../.github/workflows/build.yml)
+
+On macOS or Linux, run this in each checkout. The temporary compiler launcher maps the
+checkout path in native debug information to `/kitsune-src` before the linker calculates
+GNU build IDs. The two builds must use the same logical path. `CI=1` sets the stub seed to 42.
+
+```sh
+(
+    set -eu
+    export CI=1 PYTHONHASHSEED=0 REBUILD_CHECKOUT="$(pwd -P)"
+    export GRADLE_OPTS="-Dorg.gradle.caching=false -Dorg.gradle.configuration-cache=false -Dorg.gradle.daemon=false"
+    scratch=$(mktemp -d /tmp/kitsune-rebuild.XXXXXXXX)
+    trap 'rm -rf "$scratch"' EXIT
+    cat > "$scratch/compiler" <<'SH'
+#!/bin/sh
+compiler=$1
+shift
+exec "$compiler" "-fdebug-prefix-map=$REBUILD_CHECKOUT=/kitsune-src" "$@"
+SH
+    chmod 700 "$scratch/compiler"
+    export MAKEFLAGS="-- NDK_CCACHE=$scratch/compiler"
+    export SCCACHE_DIR="$scratch/sccache" CCACHE_DIR="$scratch/ccache"
+    ./build.py -r -c "$TEST_CONFIG" native
+    ./build.py -r -c "$TEST_CONFIG" app
+    shasum -a 256 out/app-release.apk out/stub-release.apk
+)
+```
+
+Compare both whole-file hashes. To investigate a difference, `unzip -v FILE.apk` lists
+the members and their CRCs. Hash an individual member with
+`unzip -p FILE.apk classes.dex | shasum -a 256`. Reading the ZIP directly preserves
+case-sensitive Android resource names. Repeated local builds test the selected inputs.
+Verifying a published release also requires its recorded signer and digest.
+
+On one Apple Silicon Mac, two clean checkouts of
+`6ca9000243736a68d93e8aaddf5bc2314f5ceb25` at different absolute paths produced
+byte-identical four-ABI managers and stubs with this recipe. All 107 manager members
+matched, including 28 native files, both DEX files and the embedded stub. The builds
+used ONDK r30.1, JDK 21.0.12.1, Build Tools 37.0.0, Gradle 9.7.1, shared downloaded
+dependencies and one disposable RSA signer. Cross-host repeatability remains untested.
+
+Without path mapping, two arm64 managers differed in the 20-byte GNU build IDs of
+`libmagisk.so`, `libmagiskboot.so`, `libmagiskinit.so` and `libmagiskpolicy.so`,
+plus three JAR signature records. Rebuilding at the original path reproduced the
+original APK. Remapping only the C/C++ debug path reproduced even the unstripped ELF
+files and the signed manager from the other path.

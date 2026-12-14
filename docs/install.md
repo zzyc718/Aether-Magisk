@@ -1,0 +1,71 @@
+# Installing KitsuneMagisk
+
+Download **app-release.apk** from the [KitsuneMagisk releases](https://github.com/Jordan231111/KitsuneMagisk/releases).
+Install the manager APK, then follow the installation route for your device below.
+
+The [compatibility table](../compatibility/TESTED.md) lists tested targets.
+Physical-phone qualification remains [open](https://github.com/Jordan231111/KitsuneMagisk/issues/39).
+
+## Updating an existing installation
+
+If you use release 31024, its signed beta and canary metadata expired on 2026-11-02.
+The full manager APK remains available from that release. Code 31025 changes
+the production signing certificate. When migrating, back up and follow the clean
+manager reinstall procedure for your existing installation route.
+[Signer transition](update-service.md#signer-transition)
+
+For an ordinary boot-image installation already using this Kitsune line, open the app,
+choose **Install → Direct Install**, wait for completion and restart the phone.
+
+Switching from official Magisk, an older Kitsune package or a debug APK is a separate migration.
+Follow the [package and signing transition](build-info.md#pr15-namespace-migration);
+do not treat another root implementation as an ordinary in-place update.
+
+## First installation on a phone
+
+1. Back up your data. Check that your exact model supports bootloader unlocking and follow its
+   manufacturer's procedure. Unlocking normally erases the phone.
+2. Obtain the original firmware matching your model and installed software build. Keep an
+   untouched copy for recovery. Confirm which image your device uses: usually `init_boot.img`
+   on newer devices, otherwise `boot.img`. Devices without a boot ramdisk may use recovery.
+3. Install this project's APK on the phone and copy the original image to it.
+4. In the app, choose **Install → Select and Patch a File**. Select the image, wait for completion
+   and copy `magisk_patched_….img` from Download back to your computer.
+5. Flash that patched image to the matching partition using your model's flashing instructions.
+   Start the phone, open KitsuneMagisk and complete any additional setup it requests.
+
+Patch the image on the device where it will be used. Do not flash another person's patched image
+or guess the partition. The
+[upstream installation guide](https://topjohnwu.github.io/Magisk/install.html)
+explains fastboot, recovery and boot-layout differences; use the Kitsune APK for this fork.
+
+### Samsung phones
+
+Samsung uses an **AP firmware archive** and its own flashing procedure.
+Follow the [Samsung instructions](https://topjohnwu.github.io/Magisk/install.html#samsung-devices)
+with this project's APK. First installation wipes data and permanently trips Knox.
+Do not apply the generic fastboot procedure or restore individual stock partitions afterward.
+
+### Custom recovery
+
+Renaming the APK to a ZIP remains an inherited installation route, but it is deprecated upstream
+and is not qualified on physical devices in this fork. Prefer patching the correct firmware image.
+See [upstream recovery instructions](https://topjohnwu.github.io/Magisk/install.html#custom-recovery)
+for its restrictions.
+
+## Emulators
+
+From code **31024**, enable the emulator’s built-in root, install KitsuneMagisk, grant root,
+then choose **Install → System Mode**. Wait for completion and fully close and reopen the emulator.
+The app performs its checks automatically; no host authorization command or backup setup is needed.
+See [System Mode installation](system-mode/pr7-machine-qualification.md) for supported layouts.
+
+For MuMu testing, use the CLI to close and reopen the instance; do not use `adb reboot`.
+Phone fastboot instructions do not apply to MuMu. Android Studio AVD testing uses the separate
+boot-image route described in [device testing](device-qualification.md).
+
+## Uninstalling
+
+Use **Uninstall** in the app and wait for completion before restarting.
+System Mode keeps user modules, policies and scripts. Its recovery action is in the app. Legacy installations require their matching legacy
+uninstaller or recovery procedure.

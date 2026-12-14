@@ -1,0 +1,529 @@
+name: Magisk Build
+
+on:
+  push:
+    branches: [master, next-system]
+    paths:
+      - "app/**"
+      - "native/**"
+      - "scripts/**"
+      - "tests/**"
+      - "tools/**"
+      - "docs/next-system-*.json"
+      - "docs/port-ledger*"
+      - "docs/port-history/**"
+      - "docs/device-pr15*"
+      - "docs/release*"
+      - "compatibility/**"
+      - "build.py"
+      - "kitsune-build.json"
+      - "updates/**"
+      - ".gitmodules"
+      - ".github/workflows/build.yml"
+  pull_request:
+    branches: [next-system]
+  workflow_dispatch:
+
+jobs:
+  historical-inventory:
+    name: Audit historical Kitsune inventory
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out complete history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Import preserved original Lite history
+        run: |
+          git bundle verify docs/port-history/original-lite.bundle
+          git fetch --no-tags docs/port-history/original-lite.bundle refs/audit/pr8/original-lite:refs/audit/pr8/original-lite
+
+      - name: Audit release observations and feature ownership
+        run: python3 tools/port_ledger.py --report out/port-ledger-audit.json
+
+      - name: Build early-mount qualification fixtures
+        run: python3 tools/early_mount_fixtures.py --output out/early-mount-fixtures
+
+      - name: Retain audit evidence including open gates
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: port-ledger-audit
+          path: |
+            out/port-ledger-audit.json
+            out/early-mount-fixtures
+          if-no-files-found: error
+
+  host-contract:
+    name: Test privileged host and transaction contracts
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+
+      - name: Run System Mode contract suite
+        run: |
+          install -d -m 0700 "$HOME/.kitsune-host-tests"
+          TMPDIR="$HOME/.kitsune-host-tests" \
+            python3 -m unittest discover -s tests -v
+
+      - name: Verify generated compatibility records
+        run: python3 tools/device_qualification.py render --check
+
+  security-audit:
+    name: Audit Rust dependencies
+    runs-on: ubuntu-24.04
+    permissions:
+      checks: write
+      contents: read
+      issues: write
+    steps:
+      - name: Check out
+        id: checkout
+        uses: actions/checkout@v6
+
+      # Share the installed cargo-audit binary, but report every lockfile even
+      # when an earlier audit fails. Each failure still fails the job.
+      - name: Audit native/src
+        uses: rustsec/audit-check@858dc40f52ca2b8570b7a997c1c4e35c6fc9a432 # Node 24, rustsec/audit-check#48
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          working-directory: native/src
+
+      - name: Audit tools/elf-cleaner
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: rustsec/audit-check@858dc40f52ca2b8570b7a997c1c4e35c6fc9a432
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          working-directory: tools/elf-cleaner
+
+      - name: Audit tools/rustup-wrapper
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: rustsec/audit-check@858dc40f52ca2b8570b7a997c1c4e35c6fc9a432
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          working-directory: tools/rustup-wrapper
+
+  native-checks:
+    name: Test native contracts and run Clippy
+    runs-on: macos-26
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          submodules: "recursive"
+
+      - name: Setup environment
+        uses: ./.github/actions/setup
+        with:
+          cache-prefix: native-
+
+      - name: Test SU consent parser and socket deadlines
+        run: python3 -m unittest discover -s tests -p test_su_consent.py -v
+
+      - name: Test module staging and early parser
+        run: scripts/env.py python3 -m unittest discover -s tests -p test_module_contract.py -v
+
+      - name: Test managed boot update protection
+        run: scripts/env.py python3 -m unittest discover -s tests -p test_boot_update.py -v
+
+      - name: Test zygote peer identity guards
+        run: scripts/env.py python3 -m unittest discover -s tests -p test_zygote_identity.py -v
+
+      - name: Test package lookup during manager migration
+        run: scripts/env.py python3 -m unittest discover -s tests -p test_package_lookup.py -v
+
+      - name: Test macOS MagiskBoot
+        run: |
+          ./build.py host
+          scripts/env.py python3 tools/boot_qualification.py --host out/magiskboot --output out/host-boot.json
+
+      - name: Test compressed image format detection
+        run: scripts/env.py python3 -m unittest discover -s tests -p test_boot_format.py -v
+
+      - name: Verify next-system source baseline
+        run: >-
+          python tools/next_system_baseline.py
+          --manifest docs/next-system-pr16.json --source
+
+      - name: Lint native code and build tools
+        run: |
+          ./build.py gen
+          ./build.py clippy
+          scripts/env.py cargo clippy --locked --manifest-path tools/elf-cleaner/Cargo.toml -- -D warnings
+          scripts/env.py cargo clippy --locked --manifest-path tools/rustup-wrapper/Cargo.toml -- -D warnings
+
+  build-apks:
+    name: Build ${{ matrix.variant }} APKs
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [release, debug]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          submodules: "recursive"
+
+      - name: Setup environment
+        uses: ./.github/actions/setup
+        with:
+          is-asset-build: ${{ matrix.variant == 'release' }}
+          cache-prefix: ${{ matrix.variant == 'debug' && 'debug-' || '' }}
+
+      - name: Create disposable release signer
+        if: matrix.variant == 'release'
+        shell: bash
+        run: |
+          umask 077
+          keytool -genkeypair -noprompt \
+            -keystore "$RUNNER_TEMP/next-system-release.jks" \
+            -storepass next-system-local \
+            -keypass next-system-local \
+            -alias next-system \
+            -keyalg RSA -keysize 3072 -validity 2 \
+            -dname "CN=KitsuneMagisk Next CI,OU=Disposable,O=KitsuneMagisk"
+          {
+            echo "keyStore=$RUNNER_TEMP/next-system-release.jks"
+            echo "keyStorePass=next-system-local"
+            echo "keyAlias=next-system"
+            echo "keyPass=next-system-local"
+          } > "$RUNNER_TEMP/next-system-release.prop"
+          echo "NEXT_SYSTEM_CONFIG=$RUNNER_TEMP/next-system-release.prop" >> "$GITHUB_ENV"
+
+      - name: Build release
+        if: matrix.variant == 'release'
+        run: ./build.py -vr -c "$NEXT_SYSTEM_CONFIG" all
+
+      - name: Build debug
+        if: matrix.variant == 'debug'
+        run: ./build.py -v all
+
+      - name: Prepare signed update fault fixtures
+        if: matrix.variant == 'release'
+        run: scripts/env.py python3 tools/update_service.py test-fixtures --config "$NEXT_SYSTEM_CONFIG"
+
+      - name: Lint the app and its dependencies
+        if: matrix.variant == 'debug'
+        working-directory: app
+        run: ../scripts/env.py ./gradlew :apk:lintDebug :shared:lintDebug :stub:lintDebug
+
+      - name: Stop gradle daemon
+        run: scripts/env.py ./app/gradlew --stop
+
+      # Both builds also emit test.apk. Transfer only the variant-specific copies.
+      - name: Stage ${{ matrix.variant }} outputs
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ github.sha }}-stage-${{ matrix.variant }}
+          path: |
+            out/
+            !out/test.apk
+            app/apk/build/outputs/
+          compression-level: 1
+          if-no-files-found: error
+
+  build:
+    name: Build Magisk artifacts
+    runs-on: ubuntu-24.04
+    needs: [host-contract, security-audit, historical-inventory, native-checks, build-apks]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          submodules: "recursive"
+
+      - name: Collect both variants from this run
+        uses: actions/download-artifact@v7
+        with:
+          pattern: ${{ github.sha }}-stage-*
+          path: ${{ runner.temp }}/products
+          merge-multiple: true
+
+      - name: Check the assembled test inputs
+        run: |
+          mv "$RUNNER_TEMP/products/out" out
+          test -s out/update-fixtures/valid.json
+          # Keep the historical alias from the last (debug) build.
+          cp out/test-debug.apk out/test.apk
+
+      - name: Verify next-system artifacts
+        run: >-
+          python3 tools/next_system_baseline.py
+          --manifest docs/next-system-pr16.json --source --artifacts out
+          --report out/next-system-baseline-report.json
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ github.sha }}
+          path: out
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Upload mapping and native debug symbols
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ github.sha }}-symbols
+          path: ${{ runner.temp }}/products/app/apk/build/outputs
+          compression-level: 9
+          if-no-files-found: error
+
+  test-build:
+    name: Test building on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          submodules: "recursive"
+
+      - name: Setup environment
+        uses: ./.github/actions/setup
+
+      - name: Test Linux MagiskBoot
+        if: runner.os == 'Linux'
+        run: |
+          ./build.py -r host
+          scripts/env.py python3 tools/boot_qualification.py --host out/magiskboot --output out/host-boot.json
+
+      - name: Test build
+        run: python build.py -v -c .github/ci.prop all
+
+      - name: Run manager JVM tests
+        if: runner.os == 'Linux'
+        working-directory: app
+        run: ../scripts/env.py ./gradlew :core:testDebugUnitTest
+
+      - name: Check incremental stub resources
+        if: runner.os == 'Linux'
+        run: scripts/env.py python3 tools/check_stub_resources.py
+
+      - name: Stop gradle daemon
+        run: python scripts/env.py ${{ runner.os == 'Windows' && 'cmd.exe /d /c app\gradlew.bat' || './app/gradlew' }} --stop
+
+  avd-test:
+    name: Test API ${{ matrix.version }} ${{ matrix.type }} (x86_64)
+    runs-on: ubuntu-24.04
+    needs: build
+    if: ${{ github.event_name != 'push' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36]
+        type: [""]
+        include:
+          # API28 has a stock composer restart race. Qualify the explicit
+          # AOSP restart-rule fixture; keep the unmodified images unqualified.
+          - version: 28
+            type: "google_apis"
+          - version: "36.1"
+            type: "google_apis"
+          - version: "37.0"
+            type: "google_apis"
+          - version: "37.0"
+            type: "google_apis_ps16k"
+          - version: "37.1"
+            type: "google_apis_ps16k"
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ github.sha }}
+          path: out
+
+      - name: Enable KVM group perms
+        run: .github/kvm.sh
+
+      - name: Download SDK image
+        timeout-minutes: 30
+        run: scripts/avd.sh dl ${{ matrix.version }} ${{ matrix.type }}
+
+      - name: Run AVD test
+        timeout-minutes: 30
+        env:
+          AVD_TEST_SKIP_DOWNLOAD: 1
+          AVD_TEST_LOG: 1
+          ANDROID_EMULATOR_FEATURES: ${{ matrix.version == 23 && '-GLDMA,-GLDMA2,-GLESDynamicVersion' || ((matrix.version == 24 || matrix.version == 25) && '-GLDMA,-GLDMA2' || '') }}
+          AVD_QUALIFICATION_DIR: out/device-qualification
+          AVD_STOCK_BOOT_COUNT: ${{ (matrix.version == 23 || matrix.version == 28 || matrix.version == 29) && '4' || (startsWith(matrix.version, '37.') && '1' || '0') }}
+          AVD_STOCK_PROVISIONING_BARRIER: ${{ matrix.version == 23 && '1' || '0' }}
+          AVD_STOCK_FRAMEWORK_RESTART: ${{ (matrix.version == 23 || matrix.version == 28 || matrix.version == 29) && '1' || '0' }}
+          AVD_STOCK_AM_ITERATIONS: ${{ startsWith(matrix.version, '37.') && '50' || '0' }}
+          AVD_API28_COMPOSER_FIXTURE: ${{ matrix.version == 28 && '1' || '0' }}
+          AVD_GPU_MODE: ${{ (matrix.version == 23 || matrix.version == 28 || matrix.version == 29) && 'swiftshader' || 'swiftshader_indirect' }}
+          AVD_BOOT_FIXTURES: ${{ matrix.version == 35 && '1' || '' }}
+        run: scripts/avd.sh test ${{ matrix.version }} ${{ matrix.type }}
+
+      - name: Retain exact guest and boot fixture evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: "device-${{ matrix.version }}-${{ matrix.type }}-x86_64"
+          path: |
+            out/device-qualification
+            boot-fixtures-*.json
+            property-fixtures-*.json
+            stock-controls
+          if-no-files-found: warn
+
+      - name: Upload logs on error
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: "avd-logs-${{ matrix.version }}-${{ matrix.type }}"
+          path: |
+            kernel.log
+            logcat.log
+            logcat-failure.log
+            anr-failure.log
+
+  avd-test-32:
+    name: Test API ${{ matrix.version }} (x86)
+    runs-on: ubuntu-24.04
+    needs: build
+    if: ${{ github.event_name != 'push' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [23, 24, 25, 26, 27, 28, 29, 30]
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ github.sha }}
+          path: out
+
+      - name: Enable KVM group perms
+        run: .github/kvm.sh
+
+      - name: Download SDK image
+        timeout-minutes: 30
+        env:
+          FORCE_32_BIT: 1
+        run: scripts/avd.sh dl ${{ matrix.version }}
+
+      - name: Run AVD test
+        timeout-minutes: 30
+        env:
+          FORCE_32_BIT: 1
+          AVD_TEST_SKIP_DOWNLOAD: 1
+          AVD_TEST_LOG: 1
+          # Old Goldfish kernels can panic in goldfish_pipe_dma_clear_lock.
+          # Use the emulator's ordinary copy path; keep all guest crash checks.
+          ANDROID_EMULATOR_FEATURES: ${{ matrix.version == 23 && '-GLDMA,-GLDMA2,-GLESDynamicVersion' || ((matrix.version == 24 || matrix.version == 25) && '-GLDMA,-GLDMA2' || '') }}
+          AVD_QUALIFICATION_DIR: out/device-qualification
+          AVD_STOCK_BOOT_COUNT: ${{ (matrix.version == 23 || matrix.version == 28 || matrix.version == 29) && '4' || '0' }}
+          AVD_STOCK_PROVISIONING_BARRIER: ${{ matrix.version == 23 && '1' || '0' }}
+          AVD_STOCK_FRAMEWORK_RESTART: ${{ (matrix.version == 23 || matrix.version == 28 || matrix.version == 29) && '1' || '0' }}
+          AVD_GPU_MODE: ${{ (matrix.version == 23 || matrix.version == 28 || matrix.version == 29) && 'swiftshader' || 'swiftshader_indirect' }}
+          AVD_BOOT_FIXTURES: ${{ matrix.version == 29 && '1' || '' }}
+        run: scripts/avd.sh test ${{ matrix.version }}
+
+      - name: Retain exact guest and boot fixture evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: "device-${{ matrix.version }}-x86"
+          path: |
+            out/device-qualification
+            boot-fixtures-*.json
+            property-fixtures-*.json
+            stock-controls
+          if-no-files-found: warn
+
+      - name: Upload logs on error
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: "avd32-logs-${{ matrix.version }}"
+          path: |
+            kernel.log
+            logcat.log
+            logcat-failure.log
+            anr-failure.log
+
+  cf-test:
+    name: Test aosp_cf_x86_64_only_phone
+    runs-on: ubuntu-24.04
+    needs: build
+    if: ${{ github.event_name != 'push' }}
+    env:
+      CF_HOME: /home/runner/aosp_cf_phone
+      AVD_INSTRUMENT_TIMEOUT: 240
+      AVD_QUALIFICATION_DIR: out/device-qualification
+      AVD_TIMEOUT_DIAGNOSTICS: 1
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ github.sha }}
+          path: out
+
+      - name: Enable KVM group perms
+        run: .github/kvm.sh
+
+      - name: Setup Cuttlefish environment
+        run: |
+          scripts/cuttlefish.sh setup
+          scripts/cuttlefish.sh download
+
+      - name: Run Cuttlefish test
+        timeout-minutes: 30
+        run: sudo -E -u $USER scripts/cuttlefish.sh test
+
+      - name: Retain Cuttlefish Direct Install evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: "device-aosp_cf_x86_64_only_phone"
+          path: out/device-qualification
+          if-no-files-found: warn
+
+      - name: Upload logs on error
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: "cvd-logs-aosp_cf_x86_64_only_phone"
+          path: cvd-host-bugreport.zip
+
+  product-gate:
+    name: Product gate
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    needs: [historical-inventory, host-contract, security-audit, native-checks, build-apks, build, test-build, avd-test, avd-test-32, cf-test]
+    steps:
+      - name: Require the complete product matrix
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          for name, job in json.loads(os.environ["RESULTS"]).items():
+              expected = "skipped" if os.environ["EVENT"] == "push" and name in {"avd-test", "avd-test-32", "cf-test"} else "success"
+              if job["result"] != expected:
+                  raise SystemExit(f"{name}: {job['result']} (required {expected})")
+          PY

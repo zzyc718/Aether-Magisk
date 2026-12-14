@@ -1,0 +1,401 @@
+{
+  "schema": 1,
+  "status": "release-published",
+  "roadmap_pr": 16,
+  "implementation_pr": "https://github.com/Jordan231111/KitsuneMagisk/pull/44",
+  "merge_commit": "9bf1fa1399d7a6314898939495abd2eee9648f9d",
+  "source_commit": "5869bd7f9612e1f07e7ec07420afb8f11b868cf6",
+  "app_version_code": 31024,
+  "upstream": {
+    "version": "31.0",
+    "prerelease": true,
+    "commit": "96221b69fae9910b1c0c75c2f92a4ebb2c2dc698"
+  },
+  "release": {
+    "url": "https://github.com/Jordan231111/KitsuneMagisk/releases/tag/kitsune-canary-5869bd7f9612e1f07e7ec07420afb8f11b868cf6",
+    "immutable": true,
+    "prerelease": false,
+    "latest": true,
+    "name": "KitsuneMagisk Next \u2014 Release 31024",
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "sha256": "534428856f6290546d7d30ba1311fc7035742731d4efc6368f85e683ce74c125",
+        "size": 584
+      },
+      {
+        "name": "app-debug.apk",
+        "sha256": "84db1cac7a447a166a11d452f4ae732837470b58b7d3f116a7c1b8a92a784afc",
+        "size": 41071248
+      },
+      {
+        "name": "app-release.apk",
+        "sha256": "f44cfa11c5de9a0dabf3dc8a516438ac9eec762a3178ca4a5f4fd772dcb516b7",
+        "size": 11634666
+      },
+      {
+        "name": "mapping-release.zip",
+        "sha256": "4e1b2dd181782fe98ccfaea91b10f0001ddeae98e6683f05516bcd2e6c734d6b",
+        "size": 3814300
+      },
+      {
+        "name": "qualification.zip",
+        "sha256": "19b0a6f9df72e89d043d84a3707fa2f7135da75b47049cbe592a4814cccb65af",
+        "size": 2057713
+      },
+      {
+        "name": "release-info.json",
+        "sha256": "0462adae81365a905c105e5cd788399ddae3e1bdda584f4f3c885440414210ba",
+        "size": 45344
+      },
+      {
+        "name": "rust-sbom.cdx.json",
+        "sha256": "3a5b63c913797307a14c5d4449593b6d1165a5de022b1d3308be75c9dde973bd",
+        "size": 36912
+      },
+      {
+        "name": "stub-release.apk",
+        "sha256": "6637139ab1a2e9dd10ec0ea6642e1a2e9edf05c704834b9f4236c699bbd25c32",
+        "size": 45689
+      }
+    ]
+  },
+  "production_certificate_sha256": "9b09eb317c96036185884700d9584e63cc4a2a288825a0172633ba7bfe222ec6",
+  "ci": {
+    "url": "https://github.com/Jordan231111/KitsuneMagisk/actions/runs/39296337700",
+    "jobs_passed": 36,
+    "host_tests": 357,
+    "platform_builds": [
+      "macOS",
+      "Linux",
+      "Windows"
+    ],
+    "native_abis": [
+      "armeabi-v7a",
+      "arm64-v8a",
+      "x86",
+      "x86_64"
+    ],
+    "scope": "CI uses its disposable signer; local runtime records identify the exact distributed APKs.",
+    "host_toolchain_skips": 10,
+    "attempt": 2,
+    "prior_failed_attempts": "https://github.com/Jordan231111/KitsuneMagisk/issues/43"
+  },
+  "local_avds": [
+    {
+      "id": "35-4k",
+      "guest": {
+        "fingerprint": "Android/sdk_slim_arm64/emu64a:15/AE3A.240806.019/12368160:userdebug/test-keys",
+        "api": 35,
+        "abi": "arm64-v8a",
+        "page_size": 4096,
+        "kernel": "6.6.30-android15-8-gdd9c02ccfe27-ab11987101-4k",
+        "selinux": "Enforcing"
+      },
+      "variants": [
+        "debug",
+        "release"
+      ],
+      "app_tests_per_variant": 121,
+      "boot_checks_per_variant": 107,
+      "property_checks_per_variant": 4,
+      "su_requests_per_variant": 48,
+      "su_concurrency": 6,
+      "graphics": "swiftshader_indirect",
+      "kernel_override": false
+    },
+    {
+      "id": "35-16k",
+      "guest": {
+        "fingerprint": "google/sdk_gphone16k_arm64/emu64a16k:15/AE3A.240806.041/12890756:user/dev-keys",
+        "api": 35,
+        "abi": "arm64-v8a",
+        "page_size": 16384,
+        "kernel": "6.6.30-android15-8-gdd9c02ccfe27-ab11987101",
+        "selinux": "Enforcing"
+      },
+      "variants": [
+        "debug",
+        "release"
+      ],
+      "app_tests_per_variant": 121,
+      "boot_checks_per_variant": 107,
+      "property_checks_per_variant": 4,
+      "su_requests_per_variant": 48,
+      "su_concurrency": 6,
+      "graphics": "swiftshader_indirect",
+      "kernel_override": false
+    },
+    {
+      "id": "36-4k",
+      "guest": {
+        "fingerprint": "google/sdk_gphone64_arm64/emu64a:16/BE4B.251210.005/14574095:user/release-keys",
+        "api": 36,
+        "abi": "arm64-v8a",
+        "page_size": 4096,
+        "kernel": "6.12.38-android16-5-gbb9513914902-ab13996879-4k",
+        "selinux": "Enforcing"
+      },
+      "variants": [
+        "debug",
+        "release"
+      ],
+      "app_tests_per_variant": 121,
+      "boot_checks_per_variant": 107,
+      "property_checks_per_variant": 4,
+      "su_requests_per_variant": 48,
+      "su_concurrency": 6,
+      "graphics": "host",
+      "kernel_override": true
+    },
+    {
+      "id": "29-4k",
+      "guest": {
+        "fingerprint": "google/sdk_gphone64_arm64/emulator64_arm64:10/QSR1.211112.011/13135432:userdebug/dev-keys",
+        "api": 29,
+        "abi": "arm64-v8a",
+        "page_size": 4096,
+        "kernel": "4.14.175-gd7103c943974-dirty",
+        "selinux": "Enforcing"
+      },
+      "variants": [
+        "debug",
+        "release"
+      ],
+      "app_tests_per_variant": 121,
+      "boot_checks_per_variant": 107,
+      "property_checks_per_variant": 4,
+      "su_requests_per_variant": 48,
+      "su_concurrency": 6,
+      "graphics": "host",
+      "kernel_override": false
+    }
+  ],
+  "mumu": {
+    "source_commit": "5869bd7f9612e1f07e7ec07420afb8f11b868cf6",
+    "apk_sha256": "f44cfa11c5de9a0dabf3dc8a516438ac9eec762a3178ca4a5f4fd772dcb516b7",
+    "suite_passed": true,
+    "junit_tests": 121,
+    "groups": [
+      1,
+      21,
+      59,
+      2,
+      1,
+      31,
+      1,
+      5
+    ],
+    "root_requests": 144,
+    "concurrency": 6,
+    "cold_restarts": 3,
+    "observed_boots": 4,
+    "vendor_root_disabled": true,
+    "native_crash_check_passed": true,
+    "fresh_in_app_install_passed": true,
+    "host_authorization_used": false,
+    "full_manager_copies_retained": false,
+    "user_data_backups_retained": false,
+    "schema": 1,
+    "app_version_code": 31024,
+    "upgrade_preserved_data": true,
+    "upgrade_from": {
+      "source_commit": "0f4030ab60eba59a237a688901c25beb7cc6f426",
+      "app_version_code": 31024,
+      "variant": "release",
+      "published": false
+    },
+    "legacy_upgrade_control": {
+      "from_source": "dd5ead427f5ab028787e65312f7aa6fb9b8b6760",
+      "from_code": 31023,
+      "to_source": "0f4030ab60eba59a237a688901c25beb7cc6f426",
+      "data_preserved": true
+    },
+    "vendor_root_off_adb_uid": 2000,
+    "uninstall_passed": true,
+    "original_disks_restored": true,
+    "original_settings_restored": true,
+    "restore": {
+      "schema": 1,
+      "device": "Android Device-1",
+      "state": "stopped",
+      "byte_exact_restore": true,
+      "settings_restored": true,
+      "files": {
+        "system.qcow2": {
+          "sha256": "1fb120472fb5cd56e09044b8934a6297ebc71432ee76060d52899860194508c2",
+          "mode": "0o666"
+        },
+        "data.qcow2": {
+          "sha256": "126e7010ae49d9f8676d5a0112292cdde691fc96d37507d1b90c2f0e029a5ef1",
+          "mode": "0o644"
+        },
+        "setting/vm.json": {
+          "sha256": "e0314098eda5f9cc239409cfbe79e6155cf8485d1f85f8b8ccfd137ddbb63843",
+          "mode": "0o644"
+        },
+        "config.json": {
+          "sha256": "6581ceafd0dd3a3823f61b8492d686ab6f39bf12a9c2b0f33c4dbd05ca05c319",
+          "mode": "0o644"
+        }
+      },
+      "checked_at": "2026-10-19T18:00:53.403152+00:00",
+      "resumed_original_running_state": true
+    },
+    "uninstall": {
+      "manager_removed": true,
+      "owned_paths_absent": true,
+      "user_data_preserved": true,
+      "module_whiteout_preserved": true,
+      "module_fifo_preserved": true,
+      "policy_rows_preserved": true,
+      "active_modules_preserved": true,
+      "vendor_root_enabled": false,
+      "adb_uid": 2000,
+      "root_absent_after_cold_boot": true,
+      "uninstalled_boot_id": "36842485-71e2-4de8-a777-b3b54d304a8d"
+    },
+    "recovery": "Recovery passed for a healthy BOOT_VERIFIED installation; this is not physical power-loss qualification.",
+    "debug_comparison": {
+      "source_commit": "5869bd7f9612e1f07e7ec07420afb8f11b868cf6",
+      "apk_sha256": "84db1cac7a447a166a11d452f4ae732837470b58b7d3f116a7c1b8a92a784afc",
+      "suite_passed": true,
+      "junit_tests": 121,
+      "groups": [
+        1,
+        21,
+        59,
+        2,
+        1,
+        31,
+        1,
+        5
+      ],
+      "root_requests": 144,
+      "concurrency": 6,
+      "cold_restarts": 3,
+      "observed_boots": 4,
+      "vendor_root_disabled": true,
+      "native_crash_check_passed": true,
+      "fresh_in_app_install_passed": true,
+      "host_authorization_used": false,
+      "full_manager_copies_retained": false,
+      "user_data_backups_retained": false
+    },
+    "limits": [
+      "MuMu Device-1 uses permissive SELinux; physical devices remain tracked separately.",
+      "Reported JUnit case counts include existing platform assumptions."
+    ],
+    "checked_at": "2026-10-19T18:11:33.312413+00:00"
+  },
+  "public_updates": {
+    "feed_commit": "9517443cc2225a02af8e129d30877042b3fd164e",
+    "beta_verified": true,
+    "canary_verified": true,
+    "sequence": 3,
+    "package": "io.github.jordan231111.magisk",
+    "clean_stub": {
+      "schema": 1,
+      "source_commit": "5869bd7f9612e1f07e7ec07420afb8f11b868cf6",
+      "application_id": "io.github.jordan231111.magisk",
+      "installed_initial_stub_version_code": 1,
+      "installed_full_version_code": 31024,
+      "stub_sha256": "6637139ab1a2e9dd10ec0ea6642e1a2e9edf05c704834b9f4236c699bbd25c32",
+      "installed_manager_sha256": "f44cfa11c5de9a0dabf3dc8a516438ac9eec762a3178ca4a5f4fd772dcb516b7",
+      "displayed_installed_code": 31024,
+      "displayed_latest_code": 31024,
+      "clean_public_stub_download_and_install_passed": true,
+      "checked_at": "2026-10-19T18:42:15.161583+00:00"
+    }
+  },
+  "sdk_kernel_control": {
+    "source": "https://dl.google.com/android/repository/sys-img/google_apis_playstore/arm64-v8a-36.1_r04.zip",
+    "entry": "arm64-v8a/kernel-ranchu",
+    "sha256": "518c33e1ffd4cd682ecf7eebbb0bf0ca1f6111876cd126fde57e3c9834726d1a",
+    "downloaded_bytes": 16021701,
+    "size": 15943962,
+    "installed_custom_kernel_sha256": "e9d52ce7388cd7eb0ba6c2a604dd94bde8670f2dfa00da679e851354137d2dba",
+    "installed_custom_kernel_unchanged": true,
+    "source_harness_sha256": "7131405b8239b4e942094eef60a2b1f32fcfabae80e540f3648d023db92258c3",
+    "test_harness_sha256": "2a9a93ce419e5ae64f47f538fe869609139f51824f25e6c331ab2c3524f28d45"
+  },
+  "production_qualified": false,
+  "production_blockers": [
+    "https://github.com/Jordan231111/KitsuneMagisk/issues/39",
+    "https://github.com/Jordan231111/KitsuneMagisk/issues/40",
+    "https://github.com/Jordan231111/KitsuneMagisk/issues/41"
+  ],
+  "other_tracked_limits": [
+    "https://github.com/Jordan231111/KitsuneMagisk/issues/42",
+    "https://github.com/Jordan231111/KitsuneMagisk/issues/43",
+    "https://github.com/Jordan231111/KitsuneMagisk/issues/45",
+    "https://github.com/Jordan231111/KitsuneMagisk/issues/46",
+    "https://github.com/Jordan231111/KitsuneMagisk/issues/49",
+    "https://github.com/Jordan231111/KitsuneMagisk/issues/52",
+    "https://github.com/Jordan231111/KitsuneMagisk/issues/53"
+  ],
+  "repository": {
+    "default_branch": "next-system",
+    "active_branches": [
+      "next-system",
+      "update-feed"
+    ],
+    "legacy_line_tag": "archive/kitsune",
+    "superseded_dependency_prs_closed": 16,
+    "unique_development_history_preserved": true
+  },
+  "cleanup": {
+    "status": "complete",
+    "mumu_restored_after_public_stub_check": {
+      "schema": 1,
+      "device": "Android Device-1",
+      "state": "stopped",
+      "byte_exact_restore": true,
+      "settings_restored": true,
+      "files": {
+        "system.qcow2": {
+          "sha256": "1fb120472fb5cd56e09044b8934a6297ebc71432ee76060d52899860194508c2",
+          "mode": "0o666"
+        },
+        "data.qcow2": {
+          "sha256": "126e7010ae49d9f8676d5a0112292cdde691fc96d37507d1b90c2f0e029a5ef1",
+          "mode": "0o644"
+        },
+        "setting/vm.json": {
+          "sha256": "e0314098eda5f9cc239409cfbe79e6155cf8485d1f85f8b8ccfd137ddbb63843",
+          "mode": "0o644"
+        },
+        "config.json": {
+          "sha256": "6581ceafd0dd3a3823f61b8492d686ab6f39bf12a9c2b0f33c4dbd05ca05c319",
+          "mode": "0o644"
+        }
+      },
+      "checked_at": "2026-10-19T18:42:23.191887+00:00",
+      "resumed_original_running_state": true
+    },
+    "temporary_avds_absent": true,
+    "owned_upgrade_worktree_archived": true,
+    "owned_feed_worktree_archived": true,
+    "permanent_signing_assets_preserved": true,
+    "generated_repository_build_outputs_removed": true,
+    "private_adb_servers_stopped": [
+      5062,
+      5064
+    ],
+    "owned_task_cache_removed": true,
+    "legacy_output_artifacts_removed": true,
+    "user_sdk_kernel_preserved": true,
+    "unrelated_worktree_preserved": "pr11-runtime"
+  },
+  "release_followup": {
+    "pull_request": "https://github.com/Jordan231111/KitsuneMagisk/pull/51",
+    "merge_commit": "d9023944e5f1f1660372a27ac8d03c91d9ff334b",
+    "tested_tree_matches_merge": true,
+    "change": "Restore direct System Mode installation without host authorization or full user-data snapshots."
+  },
+  "local_host_checks": {
+    "tests": 357,
+    "skipped": 1,
+    "passed": true
+  }
+}

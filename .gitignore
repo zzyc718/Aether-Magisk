@@ -1,0 +1,38 @@
+# Artifacts
+out
+*.zip
+*.jks
+*.apk
+*.log
+
+# Local configs
+/config.prop
+/notes.md
+/.gradle/
+/.sccache/
+__pycache__/
+*.py[cod]
+
+# Built binaries
+native/out
+/native/src/external/_xDL/
+/native/src/external/busybox/
+/native/src/external/bzip2/
+/native/src/external/parallel-hashmap/
+/native/src/external/pcre/
+/native/src/external/xz/
+/native/src/external/zlib/
+/native/src/external/zopfli/
+/tools/termux-elf-cleaner/
+
+# Android Studio
+*.iml
+.idea
+.cursor
+
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/magisk-app/
+!/.agents/skills/magisk-git/
+!/.agents/skills/magisk-native/

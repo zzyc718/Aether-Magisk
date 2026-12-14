@@ -1,0 +1,345 @@
+{
+  "schema": 1,
+  "scope": "Retirement of unsafe or misleading historical mechanisms, not removal of the useful root/manager use cases. Replacement migration and release qualification remain with the numbered owners.",
+  "decisions": [
+    {
+      "feature": "SYS-008",
+      "decision": "Retire implicit privileged activation through the systemmagisk filename. The maintained flow requires the explicit System Mode action and bound one-shot authorization; the legacy-filename regression is retained.",
+      "migration": "Use the explicit qualified System Mode action. Renaming a ZIP must never grant permission to mutate system partitions.",
+      "source_evidence": [
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "scripts/flash_script.sh",
+          "sha256": "e7e1a9577ea4f49d0f8005fdf8c4d5a71e606efaba9ed4f03444f32b44c317b6"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "scripts/kitsune_system_install.sh",
+          "sha256": "0fc1c83399e527d23ae2ce0665deabcba0fa2362db7971768943e83795cceb1f"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "tests/system_mode/test_installer_safety.py",
+          "sha256": "67e22d8751cc02347df3a270c7481bd1852851e7edc1c3c9f4bfcd08afa792e4"
+        }
+      ],
+      "validation": "PR7A final build/artifact/ordinary matrix run 34476924390; PR8 host suite and exact Windows APK results, within their documented scope."
+    },
+    {
+      "feature": "SEC-001",
+      "decision": "Retire the historical debug-shell auto-grant. Default su-check-db remains required by the source gate; the exact Next Windows debug APK denied Shell before approval on both LDPlayer and MuMu, then passed explicit-policy root stress.",
+      "migration": "Grant or revoke Shell through the manager policy. Lab bootstrap root remains an explicit vendor/adapter prerequisite; no published product may silently auto-grant shell root.",
+      "source_evidence": [
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "native/src/core/su/daemon.rs",
+          "sha256": "057b3dc81a21b4c4e8a0240f94d4ede08a4246041fc06be28f5a89082561b837"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "native/src/core/Cargo.toml",
+          "sha256": "9f8069de419b44f6521971fdde616cddaf25442be164c923f27701884b44af5d"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "tools/next_system_baseline.py",
+          "sha256": "85f523dac3570640bf76b17375becc280967f82c7ca3035fe5efcb62ebd85d8b"
+        }
+      ],
+      "validation": "PR7A final build/artifact/ordinary matrix run 34476924390; PR8 host suite and exact Windows APK results, within their documented scope."
+    },
+    {
+      "feature": "SEC-002",
+      "decision": "Retire the public production signing key and global signature bypass. Maintained default features require release signature enforcement, the artifact gate rejects forbidden public/debug release signers, and CI uses a disposable release key.",
+      "migration": "PR10 supplies the owned signer and tested manager/stub migration. Retain the existing qualified manager until that path is available; never accept an arbitrary APK merely because it bears the old package name.",
+      "source_evidence": [
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "native/src/core/package.rs",
+          "sha256": "3732bea0e3e0a3766f4edd2b575d1aa30f0bf8d20c6657035f1447face1a79b0"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "native/src/core/Cargo.toml",
+          "sha256": "9f8069de419b44f6521971fdde616cddaf25442be164c923f27701884b44af5d"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "tools/next_system_baseline.py",
+          "sha256": "85f523dac3570640bf76b17375becc280967f82c7ca3035fe5efcb62ebd85d8b"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "docs/next-system-baseline.json",
+          "sha256": "526529d1654c1524e74e6b293514d7d09b8092474bb8adfdbf404e392b859188"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": ".github/workflows/build.yml",
+          "sha256": "3b179ebe10cc43ce057204ad01c970e2ad635e52b0f47f730641ece5ed9a1aad"
+        }
+      ],
+      "validation": "PR7A final build/artifact/ordinary matrix run 34476924390; PR8 host suite and exact Windows APK results, within their documented scope."
+    },
+    {
+      "feature": "APP-003",
+      "decision": "Retire globally disabled manager/stub signature checking; retain maintained release enforcement and the separately identified debug test flavor. PR7A all-ABI artifact/signer gates and hosted manager lifecycle are the foundation evidence.",
+      "migration": "Use manager and stub artifacts signed by the selected owned key. PR10/PR13 must qualify signer changes and hidden-manager recovery; unsigned/repacked managers are not a supported bypass.",
+      "source_evidence": [
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "native/src/core/package.rs",
+          "sha256": "3732bea0e3e0a3766f4edd2b575d1aa30f0bf8d20c6657035f1447face1a79b0"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "native/src/core/Cargo.toml",
+          "sha256": "9f8069de419b44f6521971fdde616cddaf25442be164c923f27701884b44af5d"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "tools/next_system_baseline.py",
+          "sha256": "85f523dac3570640bf76b17375becc280967f82c7ca3035fe5efcb62ebd85d8b"
+        }
+      ],
+      "validation": "PR7A final build/artifact/ordinary matrix run 34476924390; PR8 host suite and exact Windows APK results, within their documented scope."
+    },
+    {
+      "feature": "APP-012",
+      "decision": "Retire blanket release obfuscation/optimization disablement. Both maintained release modules enable minification; CI retains mapping/native symbols and the built artifacts pass the inherited manager/stub tests.",
+      "migration": "Use source and matching symbol/mapping artifacts for debugging. Release internals are not a stable reflection API; supported module/provider APIs retain their explicit compatibility contracts.",
+      "source_evidence": [
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "app/apk/build.gradle.kts",
+          "sha256": "d9c85e3df888249548ee6d5658fad680998d4c7898f16841aafebdd12e979a7f"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "app/stub/build.gradle.kts",
+          "sha256": "8ac689635f1f771784403f8ad4eaf88724dea42401eb8b99ab83aa05e46c3d11"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": ".github/workflows/build.yml",
+          "sha256": "3b179ebe10cc43ce057204ad01c970e2ad635e52b0f47f730641ece5ed9a1aad"
+        }
+      ],
+      "validation": "PR7A final build/artifact/ordinary matrix run 34476924390; PR8 host suite and exact Windows APK results, within their documented scope."
+    },
+    {
+      "feature": "ID-002",
+      "decision": "Retire false upstream identity. The selected code actually descends from official v31.0 and its source/artifact gate binds the upstream base, commit and version. This does not complete PR9 compatibility/protocol/build-info separation.",
+      "migration": "Use the actual upstream base and source identity. PR9 must define the upgrade/compatibility fields for installations carrying historical 29999/31000 labels; never infer code compatibility from those labels alone.",
+      "source_evidence": [
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "app/gradle.properties",
+          "sha256": "be28ba74d7fafc59dceda2c12ceb4c68c7ce0a34fddf304ed49455e22f14a050"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "docs/next-system-baseline.json",
+          "sha256": "526529d1654c1524e74e6b293514d7d09b8092474bb8adfdbf404e392b859188"
+        },
+        {
+          "commit": "dd5ca5c12e8447344eef5e89f6080e9e2a0d04c8",
+          "path": "tools/next_system_baseline.py",
+          "sha256": "85f523dac3570640bf76b17375becc280967f82c7ca3035fe5efcb62ebd85d8b"
+        }
+      ],
+      "validation": "PR7A final build/artifact/ordinary matrix run 34476924390; PR8 host suite and exact Windows APK results, within their documented scope."
+    },
+    {
+      "feature": "SU-001",
+      "decision": "Retire only the separate BIOMETRIC_WEAK manager mode. Its availability fallback could silently remove the requirement after enrollment/hardware changes. Preserve nonzero legacy settings as an Android-controlled authentication requirement; unavailable credentials, cancellation and lockout deny new grants.",
+      "migration": "Mode 0 remains disabled. Every nonzero legacy su_biometric mode requires Android authentication; the separate weak manager biometric prompt is replaced. Existing saved grants remain policy decisions; new grants and policy edits require authentication when enabled.",
+      "source_evidence": [
+        {
+          "commit": "684a8fc735390ba7cc94b253dc80c3ec7d671b39",
+          "path": "app/core/src/main/java/com/topjohnwu/magisk/core/Config.kt",
+          "sha256": "d479beb9fec5e6e1de51efec12fe8c6dee762ac1e628894184d93762373665f7"
+        },
+        {
+          "commit": "684a8fc735390ba7cc94b253dc80c3ec7d671b39",
+          "path": "app/core/src/main/java/com/topjohnwu/magisk/core/utils/RequestAuthentication.kt",
+          "sha256": "7166fc14fdf476dacf21b926d985e80401c6116217c275d84162d7f2e7c14958"
+        },
+        {
+          "commit": "684a8fc735390ba7cc94b253dc80c3ec7d671b39",
+          "path": "native/src/core/su/connect.rs",
+          "sha256": "e5cc702e5529c067f8dde9a63d5d904be1d3219e13158d4a5ba2ecadd4257a71"
+        }
+      ],
+      "validation": "docs/manager-pr13.json and docs/manager-contract.md. PR15/PR16 retain physical-device, production signer and release acceptance."
+    },
+    {
+      "feature": "APP-009",
+      "decision": "Replace historical module-action close/focus/auto-close variants with retained terminal output and explicit dismissal. Configuration changes preserve the session; process restoration reports interruption without replaying the action.",
+      "migration": "The maintained action terminal keeps output visible until explicit dismissal. The older close/focus/automatic-close variants are replaced; do not rerun an interrupted action automatically.",
+      "source_evidence": [
+        {
+          "commit": "684a8fc735390ba7cc94b253dc80c3ec7d671b39",
+          "path": "app/apk/src/main/java/com/topjohnwu/magisk/ui/module/ActionViewModel.kt",
+          "sha256": "d5c3279ae19d5f69d32316d36ad4ea7c943d4ed4076c9818a69f003b3ba87945"
+        },
+        {
+          "commit": "684a8fc735390ba7cc94b253dc80c3ec7d671b39",
+          "path": "app/apk/src/main/java/com/topjohnwu/magisk/ui/module/ActionScreen.kt",
+          "sha256": "142b564eb50deea0ad6bf0acdf9eea5485f0dcc198ca504c66b23b1a5441f43a"
+        }
+      ],
+      "validation": "docs/manager-pr13.json and docs/manager-contract.md. PR15/PR16 retain physical-device, production signer and release acceptance."
+    },
+    {
+      "feature": "DIST-003",
+      "decision": "Retire original Full stable/R65/R66 channels as Next update authorities. Archived metadata and binaries cannot establish an owned current signing chain or a safe cross-package upgrade. Preserve the useful manager/root use cases through an explicit clean migration and the owned PR10 update service.",
+      "migration": "Original Full stable/R65/R66 manager/stub channels are provenance, not trusted Next update endpoints. Back up first, restore the original full manager before changing lines, install the owned Next manager/core through the supported route, reconfigure app preferences, and hide afresh. No automatic cross-package or cross-signer handoff is claimed; PR16 owns production-certificate transition acceptance.",
+      "source_evidence": [
+        {
+          "commit": "684a8fc735390ba7cc94b253dc80c3ec7d671b39",
+          "path": "app/core/src/main/java/com/topjohnwu/magisk/core/tasks/AppMigration.kt",
+          "sha256": "592ac87e7ebfef2f9d893b347ff66688df9be389f1adcc38ef1eba0bf54b8650"
+        },
+        {
+          "commit": "684a8fc735390ba7cc94b253dc80c3ec7d671b39",
+          "path": "app/core/src/main/java/com/topjohnwu/magisk/core/tasks/ManagerMigration.kt",
+          "sha256": "edf808fac8d9cdffd2a0d6276a5b128c79c6ad4d5cdc3e0e1d1deca42f6cbebf"
+        }
+      ],
+      "validation": "docs/manager-pr13.json and docs/manager-contract.md. PR15/PR16 retain physical-device, production signer and release acceptance."
+    }
+  ],
+  "archive_replacements": {
+    "moved-k4-compiled-source": {
+      "scope": "The current product retires selection or reproduction of an old K4 installation by tag label. Historical publication evidence remains intact, including the three releases and the incomplete APK-to-source relationship.",
+      "features": {
+        "DIST-002": {
+          "decision": "Replace the reusable K4 label as an update selector with a signed feed and an immutable release at the full owned source SHA.",
+          "affected_users": "K4 users selecting an update or recovery download by its filename or version label.",
+          "migration": "Identify the installed package and signer, keep a recovery copy, and use the owned immutable release and verified feed. An old K4 label cannot authorize an in-place update.",
+          "tests": [
+            "owned-release"
+          ]
+        },
+        "BOOT-002": {
+          "decision": "Retire dependence on the historical K4 binaries\u2019 page alignment. Ship newly built ABI payloads and qualify the owned 16 KiB route.",
+          "affected_users": "K4 users choosing which package supports their page-size configuration.",
+          "migration": "Check the running system page size and use a currently qualified ABI/page-size combination. The historical first and last K4 announcements disagree on 16 KiB support.",
+          "tests": [
+            "aligned-owned-artifacts",
+            "arm64-16k-cold-boots"
+          ]
+        },
+        "APP-013": {
+          "decision": "Retire the historical libsu versions and custom DispatcherExecutor implementation. The current manager uses libsu 6 and the Dispatchers.IO executor.",
+          "affected_users": "K4 users relying on normal manager root requests and application task completion.",
+          "migration": "Restore the old manager before changing packages and reinstall the owned manager. Reconfigure its preferences. Request cancellation does not guarantee a running command has stopped.",
+          "tests": [
+            "owned-manager-dispatch"
+          ]
+        }
+      }
+    },
+    "original-binary-source": {
+      "scope": "Retire original APKs and feeds as update or reinstall authorities. The two runtime cases test independent clean installs of the maintained product. The 40 historical blobs, their observed certificates and the limits on identifying who built them remain documented.",
+      "features": {
+        "DIST-003": {
+          "decision": "Retire Full stable/R65/R66 feeds and APKs as update authorities. A user changing development lines chooses an owned package with a separately verified signer.",
+          "affected_users": "Users of the original Full package, including the pinned stable build and the eight recorded R65/R66 release managers. Those records share the old package identity; the runtime clean-reinstall case exercised stable 26400.",
+          "migration": "Back up outside the old application. Restore the old full manager first if hidden, and use its own documented uninstall route for a live legacy backend. Cleanly remove the old manager, install the owned signed manager, then reconfigure preferences. An automatic backend, policy or private-data import is outside this transition.",
+          "tests": [
+            "full-clean-reinstall"
+          ]
+        },
+        "DIST-004": {
+          "decision": "Retire the standalone Lite package and update feeds. The owned product offers an explicit Lite-style configuration; installing it does not transfer or automatically enable the former defaults.",
+          "affected_users": "Users of the original Lite package. The two preserved release versions share that Android package identity. The runtime transition used the January 30 release.",
+          "migration": "Back up first and record the desired settings. Remove the old manager without retaining private app data, install the owned manager, and explicitly select the supported Lite-style configuration. Start with providers and modules disabled. Live legacy core migration is a separate operation.",
+          "tests": [
+            "lite-clean-reinstall",
+            "maintained-lite-profile"
+          ]
+        }
+      }
+    },
+    "lite-later-source": {
+      "scope": "Retire the January 2024 Lite package and its compiled runtime as a distribution source. The separately tested owned implementation addresses the published Lite contract and the observed missing-/sbin change. Unidentified native and stub differences remain historical uncertainties.",
+      "features": {
+        "SYS-011": {
+          "decision": "Preserve the supported read-only-root layout using an existing /debug_ramdisk when /sbin is absent. Retire reliance on the old Lite shell payload.",
+          "affected_users": "Later Lite users on layouts without /sbin, including compatible Android SDK images.",
+          "migration": "Use an owned build on a tested layout. Do not create /sbin or copy the archived manager script. If this layout is not present, follow the documented installation or recovery route for the device.",
+          "tests": [
+            "absent-sbin-route"
+          ]
+        },
+        "HID-019": {
+          "decision": "Retire the old compiled Lite monitor implementation and keep the maintained opt-in Lite-style profile and its bounded lifecycle.",
+          "affected_users": "Lite users who relied on its fixed monitor behavior and always-on defaults.",
+          "migration": "After backing up and reinstalling, select the documented supported profile explicitly. The maintained monitor has a tested start/stop lifecycle; timing equivalence with the original compiled core remains unknown.",
+          "tests": [
+            "monitor-lifecycle",
+            "maintained-lite-profile"
+          ]
+        },
+        "DIST-004": {
+          "decision": "Retire the standalone Lite package and update feeds. The owned product offers an explicit Lite-style configuration; installing it does not transfer or automatically enable the former defaults.",
+          "affected_users": "Users of the original Lite package. The two preserved release versions share that Android package identity. The runtime transition used the January 30 release.",
+          "migration": "Back up first and record the desired settings. Remove the old manager without retaining private app data, install the owned manager, and explicitly select the supported Lite-style configuration. Start with providers and modules disabled. Live legacy core migration is a separate operation.",
+          "tests": [
+            "lite-clean-reinstall",
+            "maintained-lite-profile"
+          ]
+        }
+      }
+    }
+  },
+  "archive_replacement_tests": {
+    "owned-release": {
+      "path": "docs/update-service-acceptance.json",
+      "sha256": "beef609d579c84e332ee427c5177188952c87b79997c5b1f44ec23fbe644a61f",
+      "observed": "The SHA-tagged release was immutable and its installed manager completed the signed update."
+    },
+    "aligned-owned-artifacts": {
+      "path": "docs/update-service-acceptance.json",
+      "sha256": "beef609d579c84e332ee427c5177188952c87b79997c5b1f44ec23fbe644a61f",
+      "observed": "All four packaged ABIs passed their ELF alignment rules and the APK passed the 16 KiB ZIP alignment check."
+    },
+    "arm64-16k-cold-boots": {
+      "path": "docs/device-pr15/pr15-35-16k-release.json",
+      "sha256": "fe628e19705917eb2177938667b10fd262bce252480d4d9382d4d80e880fdaee",
+      "observed": "The ARM64 API 35 SDK measured 16,384-byte pages and recorded separate setup and accepted cold boots."
+    },
+    "owned-manager-dispatch": {
+      "path": "docs/manager-pr13.json",
+      "sha256": "ef21b290cf17b87e320db4dcbd148102b72143957d82c9c8224ebc116d9b76b8",
+      "observed": "The maintained dispatcher ran 240 concurrent shell requests at parallelism 12. Manager process death denied the pending request with exit 13."
+    },
+    "full-clean-reinstall": {
+      "path": "docs/port-history/clean-reinstall.json",
+      "sha256": "f0574f03e3a07bce076dc0ea9e42d8c6591f4480a384095ed0b9ef6be3f3efc0",
+      "observed": "On stock API 36, uninstalling the archived stable Full manager removed its package entry. The owned manager started with fresh preferences and Stable selected, even though Android reused the numeric UID."
+    },
+    "lite-clean-reinstall": {
+      "path": "docs/port-history/clean-reinstall.json",
+      "sha256": "f0574f03e3a07bce076dc0ea9e42d8c6591f4480a384095ed0b9ef6be3f3efc0",
+      "observed": "The exact later Lite manager was removed on stock API 36 before installing the owned manager. A package-scoped marker disappeared, both Android data inodes changed and the owned home notice reappeared."
+    },
+    "maintained-lite-profile": {
+      "path": "docs/hide-pr12.json",
+      "sha256": "78d52bf0283cbb6ab84a85487ea4cb441a6b52207a891e3af3e40491c72605bd",
+      "observed": "The maintained Lite profile passed with its documented inverse policy, no external provider and all modules disabled."
+    },
+    "monitor-lifecycle": {
+      "path": "docs/hide-pr12.json",
+      "sha256": "78d52bf0283cbb6ab84a85487ea4cb441a6b52207a891e3af3e40491c72605bd",
+      "observed": "Across 64 maintained monitor cycles, thread and file-descriptor counts returned to their original values. These observations describe that lifecycle on the tested guest."
+    },
+    "absent-sbin-route": {
+      "path": "docs/port-history/clean-reinstall.json",
+      "sha256": "f0574f03e3a07bce076dc0ea9e42d8c6591f4480a384095ed0b9ef6be3f3efc0",
+      "observed": "A stock ARM64 API 36 image had an existing /debug_ramdisk and no /sbin. The same profile after an independent wipe reported the owned runtime at /debug_ramdisk with /sbin absent. The synchronized cold reboot retained the installed manager and the corresponding daemon build. The unsynced intermediate install failure is retained."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upgrade_msg">Download and install the full Aether app to finish setup?</string>
+    <string name="no_internet_msg">Connect to the internet to install the full Aether app.</string>
+    <string name="dling">Downloading</string>
+    <string name="verification_error_msg">Unable to verify the update. Check your connection and device time, then retry or install the full manager from the project releases.</string>
+    <string name="manual_update">Project releases</string>
+</resources>
